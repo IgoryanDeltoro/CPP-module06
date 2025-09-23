@@ -1,6 +1,9 @@
 #ifndef SCALARCONVERTER_HPP
 #define SCALARCONVERTER_HPP
 #include <iostream>
+#include <climits>
+#include <cstdlib>
+#include <iomanip>
 
 class SclarConverter {
     protected:
