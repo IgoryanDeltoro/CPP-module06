@@ -2,67 +2,86 @@
 #include <cstring>
 #include <cctype>
 
+enum PseudoType {
+    PSEUDO_NUN,
+    PSEUDO_FLOAT,
+    PSEUDO_DOUBLE
+};
+
+PseudoType getPseudoLiteralTepe(const std::string &str) {
+    if (str == "nanf" || str == "+inff" || str == "-inff")
+        return PSEUDO_FLOAT;
+    if (str == "nan" || str == "+inf" || str == "-inf")
+        return PSEUDO_DOUBLE;
+    return PSEUDO_NUN;
+}
 
 bool isInt(std::string &str) {
-    bool res = false;
-    if (str.length() == 1 && (str[0] >= 48 && str[0] <= 57))
-        return !res;
-    return res;
+    if (str.empty()) return false;
+    size_t i = 0;
+    if (str[i] == 43 || str[i] == 45) i++;
+    if (i == str.length()) return false;
+    while (str[i]) {
+        if (!isdigit(str[i]))
+            return false;
+    }
+    return true;
 }
 
 bool isChar(std::string &str) {
-    bool res = false;
-    if (str.length() == 1 && (str[0] >= 32 && str[0] < 127) && !isInt(str))
-        return !res;
+    if (str.length() == 1 && !isdigit(str[0]))
+        return true;
     if (str.length() == 3 && str[0] == 39 && str[2] == 39 && (str[1] >= 32 && str[1] < 127))
-        return !res;
-    return res;
+        return true;
+    return false;
 }
 
 bool isFloat(std::string &str) {
-    bool res = true;
+    if (getPseudoLiteralTepe(str) == PSEUDO_FLOAT)
+        return true;
+    size_t len = str.length();
+    if (str.empty() || str[len - 1] != 'f')
+        return false;
     bool dot = false;
-    int len = str.length();
-
-    if (str[len - 1] == 102) {
-        for (int i = 0; i < len - 1; i++) {
-            if (str[i] == 43 || str[i] == 45) {
-                if (!isdigit(str[i + 1]))
-                    break;
-                else
-                    continue;
-            }
-            if (!dot && strchr(".", str[i]) && isdigit(str[i + 1]) && isdigit(str[i - 1])) {
-                dot = !dot;
+    for (size_t i = 0; i < len - 1; i++) {
+               
+        if (i == 0 && (str[i] == 43 || str[i] == 45))  continue;
+        if (str[i] == '.') {
+            if (dot) return false;
+                dot = true;
                 continue;
-            }  
-            if (res && !isdigit(str[i])) res = !res;
-        }
+        }  
+        if (!isdigit(str[i])) return false;
     }
-    return (res && dot);
+    return (dot);
 }
 
 bool isDouble(std::string &str) {
-    bool res = true;
+    if (getPseudoLiteralTepe(str) == PSEUDO_DOUBLE)
+        return true;
+    if (str.empty())
+        return false;
     bool dot = false;
-    int len = str.length();
-
-    for (int i = 0; i < len; i++) {
-        if (str[i] == 43 || str[i] == 45) {
-            if (!isdigit(str[i + 1]))
-                break;
-            else
+    size_t len = str.length();
+    for (size_t i = 0; i < len - 1; i++) {
+               
+        if (i == 0 && (str[i] == 43 || str[i] == 45))  continue;
+        if (str[i] == '.') {
+            if (dot) return false;
+                dot = true;
                 continue;
-        }
-        if (!dot && strchr(".", str[i]) && isdigit(str[i + 1]) && isdigit(str[i - 1])) {
-            dot = !dot;
-            continue;
         }  
-        if (res && !isdigit(str[i])) res = !res;
+        if (!isdigit(str[i])) return false;
     }
-    return (res && dot);
+    return (dot);
 } 
-// bool isPseudoLiteral() {}
+
+bool isPseudoLiteral(const std::string &str) {
+    if (getPseudoLiteralTepe(str) == PSEUDO_DOUBLE || getPseudoLiteralTepe(str) == PSEUDO_DOUBLE){
+        return true;
+    }
+    return false;
+}
 
 SclarConverter::SclarConverter() {}
 SclarConverter::~SclarConverter() {}
@@ -72,5 +91,5 @@ void SclarConverter::convert(std::string literal) {
     std::cout << "isInt: " << isInt(literal) << std::endl;
     std::cout << "isFloat: " << isFloat(literal) << std::endl;
     std::cout << "isDouble: " << isDouble(literal) << std::endl;
-
+    std::cout << "isPseudoLiteral: " << isPseudoLiteral(literal) << std::endl;
 }
