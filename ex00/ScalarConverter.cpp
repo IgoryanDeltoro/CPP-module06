@@ -27,7 +27,7 @@ static bool isChar(const std::string &str) {
 }
 
 
-static bool isInt(const std::string &str) {
+bool isInt(const std::string &str) {
     if (str.empty()) return false;
 
     size_t i = 0;
@@ -42,18 +42,20 @@ static bool isInt(const std::string &str) {
 }
 
 
-static bool isFloat(const std::string &str) {
+bool isFloat(const std::string &str) {
     if (str.empty() || str[str.length() - 1] != 102)
         return false;
 
     bool dot = false;
     size_t i = 0;
+    size_t len = str.length();
     if (str[i] == 43 || str[i] == 45) i++;
-    if (i == str.length() - 1) return false;
+    if (i == len - 1) return false;
 
-    for (; i < str.length() - 1; i++) {
+    for (; i < len - 1; i++) {
         if (str[i] == 46) {
-            if (dot) return false; 
+            if (dot) return false;
+            if (i + 1 < len && !isdigit(str[i + 1])) return false;
             dot = true;
         } else if (!isdigit(str[i]))
             return false;
@@ -62,18 +64,20 @@ static bool isFloat(const std::string &str) {
 }
 
 
-static bool isDouble(const std::string &str) {
+bool isDouble(const std::string &str) {
     if (str.empty())
         return false;
 
     bool dot = false;
     size_t i = 0;
+    size_t len = str.length();
     if (str[i] == 43 || str[i] == 45) i++;
-    if (i == str.length()) return false;
+    if (i == len) return false;
 
-    for (; i < str.length(); i++) {
+    for (; i < len; i++) {
         if (str[i] == 46) {
             if (dot) return false;
+            if ((i + 1 <= len) && !isdigit(str[i + 1])) return false;
             dot = true;
         } else if (!isdigit(str[i]))
             return false;
@@ -81,17 +85,17 @@ static bool isDouble(const std::string &str) {
     return dot;
 }
 
-static void printFloat(double value) {
-    std::cout << "float: " << std::fixed << std::setprecision((value == (int)value) ? 1 : 6)
-              << static_cast<float>(value) << "f" << std::endl;
+void printFloat(float value) {
+    std::cout << "float: " << std::fixed << std::setprecision((value == static_cast<int>(value)) ? 1 : 6)
+              << value << "f" << std::endl;
 }
 
-static void printDouble(double value) {
-    std::cout << "double: " << std::fixed << std::setprecision((value == (int)value) ? 1 : 6)
+void printDouble(double value) {
+    std::cout << "double: " << std::fixed << std::setprecision((value == static_cast<int>(value)) ? 1 : 6)
               << value << std::endl;
 }
 
-static bool isPseudoLiteral(const std::string &literal) {
+bool isPseudoLiteral(const std::string &literal) {
     if (getPseudoLiteralType(literal) == PSEUDO_DOUBLE || getPseudoLiteralType(literal) == PSEUDO_FLOAT)
         return true;
     return false;
@@ -118,7 +122,7 @@ void handleConvert(int idx, std::string literal) {
                 std::cout << "char: Non displayable" << std::endl;
             else
                 std::cout << "char: '" << static_cast<char>(f) << "'" << std::endl;
-            if (f > INT_MAX || f < INT_MIN)
+            if (f > static_cast<float>(INT_MAX) || f < static_cast<float>(INT_MIN))
                 std::cout << "int: impossible" << std::endl;
             else
                 std::cout << "int: " << static_cast<int>(f) << std::endl;
@@ -154,6 +158,8 @@ void handleConvert(int idx, std::string literal) {
             if (num > INT_MAX || num < INT_MIN) {
                 std::cout << "char: impossible" << std::endl;
                 std::cout << "int: impossible" << std::endl;
+                printFloat(num);
+                printDouble(num);
             } else {
                 int n = static_cast<int>(num);
                 if (n < 32 || n > 126)
@@ -166,16 +172,20 @@ void handleConvert(int idx, std::string literal) {
             }
         }
         break;
+        default:
+            std::cout << "Error: input string is incorrect.";
     }
 }
 
 void SclarConverter::convert(std::string literal) {
     if (literal.empty()) return;
     typedef bool (*typeChecker)(const std::string &str);
-    typeChecker funcs[] = {isPseudoLiteral, isFloat, isDouble, isChar, isInt};
-    for (int i = 0; i < 5; i++) {
-        if (funcs[i](literal)) {
+    typeChecker funcs[] = {isPseudoLiteral, isFloat, isDouble, isChar, isInt, NULL};
+    for (int i = 0; i < 6; i++) {
+        if (funcs[i] && funcs[i](literal)) {
             handleConvert(i, literal);
-        }
+            break;
+        } else if (!funcs[i]) 
+            std::cout << "Error: input string <" << literal << "> is incorrect.";
     }
 }
